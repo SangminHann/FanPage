@@ -1,0 +1,31 @@
+/* 사이트 틀: 헤더 · 메뉴 · 홈 · 푸터 (도구 화면 안쪽은 style.css · garden.css · codex.css) */
+.site { min-height: 100vh; display: flex; flex-direction: column; }
+.site > main { flex: 1; width: 100%; }
+.site-header { justify-content: flex-start; }
+.site-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none;
+  font-size: 18px; font-weight: 700; font-family: "Gowun Batang", serif; }
+.site-nav a { color: var(--muted); padding: 8px 14px; font-size: 14px; text-decoration: none;
+  border-bottom: 2px solid transparent; white-space: nowrap; }
+.site-nav a:hover { color: var(--text); }
+.site-nav a.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.site-footer { border-top: 1px solid var(--line); background: var(--card); color: var(--muted);
+  text-align: center; font-size: 13px; padding: 18px 16px; }
+.site-footer p { margin: 0; }
+.site-error { color: var(--bad); background: var(--bad-bg); }
+
+.home-hero { padding: 28px 4px 14px; }
+.home-hero h2 { font-family: "Gowun Batang", serif; font-size: 28px; margin: 0 0 6px; }
+.home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.home-card { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 12px; text-decoration: none;
+  background: var(--card); border: 1px solid var(--line); color: var(--text); transition: border-color .12s, transform .12s; }
+.home-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.home-card h3 { margin: 0; font-size: 17px; }
+.home-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; flex: 1; }
+.home-go { color: var(--accent); font-size: 13px; font-weight: 600; }
+.home-note { margin-top: 16px; }
+
+@media (max-width: 640px) {
+  .site-header { padding: 12px 16px; }
+  .site-nav { padding: 6px 8px 0; }
+  .site > main { padding: 12px 16px; }
+}

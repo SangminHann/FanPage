@@ -1,0 +1,62 @@
+<div class="card">
+      <h2>무엇을 강화하나요 <span class="muted small">같은 강화도 2개를 합쳐 강화 · 개수만 계산 (가격 없음)</span></h2>
+      <div class="row">
+        <select id="eStart">
+          <option value="craft">제작부터 (원재료 → 완제품)</option>
+          <option value="item">가진 완제품 강화</option>
+        </select>
+      </div>
+      <div class="grid">
+        <label>아이템<span><input id="eSearch" type="search" placeholder="이름으로 찾기" class="wide"></span></label>
+        <label>&nbsp;<span><select id="eItem" class="wide"></select></span></label>
+        <label class="only-item">시작 강화도<span><input id="eFrom" type="number" min="0" max="30" value="0" class="num"></span></label>
+        <label>목표 강화도<span><input id="eTo" type="number" min="1" max="30" value="5" class="num"></span></label>
+        <label>만들 개수<span><input id="eCount" type="number" min="1" value="1" class="num"></span></label>
+        <label>목표보다 높게 나온 것<span><select id="eMode">
+          <option value="atleast">1개로 셈 (목표 이상)</option>
+          <option value="exact">세지 않음 (정확히 목표만)</option>
+          <option value="value">가치로 환산</option>
+        </select></span></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>내 강화 환경 <span class="muted small">이 브라우저에 기억돼요</span></h2>
+      <div class="grid">
+        <label>심지 숙련 (강화 성공률)<span><input id="eWick" type="number" min="0" max="10" value="0" class="num"> Lv</span></label>
+        <label>불꽃 숙련 (연성 시간)<span><input id="eFlame" type="number" min="0" max="10" value="0" class="num"> Lv</span></label>
+        <label>강화용 솥 강화도<span>+<input id="eCauldron" type="number" min="0" max="50" value="0" class="num"></span></label>
+        <label class="only-craft">마감 숙련 (제작 결과 +1)<span><input id="eFinish" type="number" min="0" max="10" value="0" class="num"> Lv</span></label>
+        <label class="only-craft">행운 숙련 (양조 결과물 2배)<span><input id="eLuck" type="number" min="0" max="10" value="0" class="num"> Lv</span></label>
+        <label class="only-craft">제작용 솥 강화도<span>+<input id="eCraftCauldron" type="number" min="0" max="50" value="0" class="num"></span></label>
+        <label>작업 지역<span><select id="eZone" class="wide"></select></span></label>
+        <label>낯익은 터<span><input id="eFamiliar" type="number" min="0" max="10" value="0" class="num"> Lv</span></label>
+        <label class="check"><input type="checkbox" id="eFog"> 안개 해방</label>
+        <label class="check"><input type="checkbox" id="eBuff"> 지역효과 +50%</label>
+      </div>
+      <p id="eZoneNote" class="muted small"></p>
+    </div>
+    <div class="card only-craft">
+      <h2>재료 구하는 기준</h2>
+      <div class="grid">
+        <label>강화되는 재료는 이 강화도까지 그대로 구함<span>+<input id="eRawMax" type="number" min="0" max="20" value="0" class="num"></span></label>
+        <label>농작물(강화 불가)은 이 강화도까지 구함<span>+<input id="eProduceMax" type="number" min="0" max="2" value="2" class="num"></span></label>
+      </div>
+      <p class="muted small">개수가 가장 적게 드는 레시피와 재료 강화도를 골라요. 농사·지역·상점으로 얻는 재료는 만들지 않고 구해서 쓴다고 봐요. 위 강화도보다 높은 재료는 강화해서 쓴 걸로 셉니다.</p>
+    </div>
+    <div class="card only-craft">
+      <div id="cSummary"></div>
+      <h2>원재료</h2>
+      <div class="table-wrap"><table id="cRaw"><thead><tr><th>재료</th><th class="num">개수</th><th>얻는 곳</th></tr></thead><tbody></tbody></table></div>
+      <h2>만드는 순서 <span class="muted small">위에서부터 · 개수는 목표 1개 기준 × 만들 개수</span></h2>
+      <div class="table-wrap"><table id="cSteps"><thead><tr><th>아이템</th><th class="num">개수</th><th>만드는 법</th><th class="num">제작·양조</th><th class="num">강화 시도</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="card only-item">
+      <div id="eSummary"></div>
+      <div class="table-wrap">
+        <table id="eTable">
+          <thead><tr><th>단계</th><th class="num">성공률</th><th class="num">투입</th><th class="num">시도</th><th class="num">1회</th><th class="num">다음 단계</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="muted small">투입 = 그 단계로 들어오는 재료 수 · 시도 = 강화 횟수 · 시간은 강화용 솥 1개로 차례대로 할 때 · 계산식: alcanbag.com/enhance</p>
+    </div>

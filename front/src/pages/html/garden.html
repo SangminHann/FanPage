@@ -1,0 +1,137 @@
+<h2 class="g-title">텃밭 배치</h2>
+    <p class="muted small" style="margin:0 0 12px">식물과 설치물을 놓아 보고, 습기·햇살·독·항마가 어디까지 닿는지와 얼마나 생산되는지 미리 확인해요.</p>
+    <details class="card g-guide" id="gGuide">
+      <summary><h2>텃밭 설명</h2><span class="muted small">효과가 퍼지는 규칙 · 생산 · 숙성 · 회생 · 양조 계산 방법</span></summary>
+      <div class="g-guide-body">
+        <section>
+          <h3>효과가 퍼지는 길</h3>
+          <p>텃밭 효과는 칸 사이 경계에 놓인 울타리에 따라 막히거나 통과해요. 거리는 가로 이동 + 세로 이동이고, 꺾이는 곳이 한 번인 길로만 닿아요. 개간 안 된 칸은 모든 효과를 막아요.</p>
+          <table class="g-tbl">
+            <thead><tr><th>효과 종류</th><th>들어가는 것</th><th>낡은 울타리</th><th>뿌리장벽</th><th>꽃 트렐리스 아치</th></tr></thead>
+            <tbody>
+              <tr><td><b>지표 효과</b></td><td>이슬뿌리·수정 분수 습기, 독꽃 독기, 퇴비함 퇴비</td><td>통과</td><td class="g-neg">막힘</td><td>통과</td></tr>
+              <tr><td><b>지상 효과</b></td><td>마녀 허수아비 항마, 바람꽃 수분, 마력 분사기 포션 공급, 텃밭에 쓰는 포션의 범위 효과, 확산포션으로 넓어진 효과, 전염포션 전염</td><td class="g-neg">막힘</td><td>통과</td><td>통과</td></tr>
+              <tr><td><b>햇살</b></td><td>햇살꽃, 요정 등불, (별빛 고원) 별꽃</td><td>통과</td><td>통과</td><td>통과</td></tr>
+              <tr><td><b>너울덩굴 번식</b></td><td>옆이 빈 칸이면 옆으로 번식</td><td class="g-neg">막힘</td><td class="g-neg">막힘</td><td>통과</td></tr>
+            </tbody>
+          </table>
+          <ul>
+            <li>햇살은 지표·지상 중 하나만 열려 있어도 전달돼서 울타리 하나로는 안 막혀요.</li>
+            <li>너울덩굴 번식은 지표와 지상이 모두 열려 있어야 해요.</li>
+            <li>공명포션은 낡은 울타리에 막히지 않고, 이어진 영역 안의 같은 종류 식물만 동기화해요.</li>
+            <li>꽃 트렐리스 아치는 모든 효과가 통과하지만, 둘러싼 영역을 침입과 습격에서 보호해요.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>효과 거리</h3>
+          <ul>
+            <li>이슬뿌리·독꽃·햇살꽃·(별빛 고원) 별꽃: 1칸. 맥읽기가 있으면 + 강화도 (퇴비를 받으면 +1 더).</li>
+            <li>이슬뿌리 + 뿌리 지배 레벨(최대 2), 이끼젤리 +1 · 독꽃 맹독포션 +1.</li>
+            <li>수정 분수·요정 등불: 강화도 + 1칸. 마녀 허수아비: 1칸.</li>
+            <li>퇴비함: 바로 옆 칸 식물 강화도 +1 (재료 공급을 켰을 때).</li>
+            <li>물길 = 그 칸 습기, 용암길 = 그 칸 사막화 (사막화는 습기를 없앰). 안개 습지는 모든 칸이 습기.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>생산량</h3>
+          <ul>
+            <li>시간당 = 한 생애 수확 횟수 ÷ (자라는 시간 + 수확 횟수 × 생산 간격) × 생산 배율 × 풍요의 손길 × 가동률.</li>
+            <li>시간 숙련: 생산 간격 × (1 − 1%×레벨)^(강화+1) · 토양 숙련: 자라는 시간 × (1 − 5%×레벨)^(강화+1) · 비옥: 자라는 시간 ½.</li>
+            <li>생산 배율: 촉진포션 ×1.5, 햇살 ×1.3, 잠식 ×2, 푸른이끼+습기 ×2, 독꽃+독성 ×2, 과밀(같은 작물이 옆에) 감소.</li>
+            <li>과밀은 지속형 작물과 밤그늘싹이 받아요 (약초·달빛버섯은 안 받음).</li>
+            <li>단단한 줄기: 강화된 식물 최대 수확 ×(강화+1) (일회성 작물도 적용).</li>
+            <li>유전: 강화된 식물에서 산물 +1이 나올 확률 = 1 − (1 − 3%×레벨)^강화.</li>
+            <li>항마 칸 작물은 자동수확이 안 돼서 작물량에서 빼요 (바람꽃 수분 원천으로는 씀).</li>
+            <li>바람꽃 수분: 바람꽃 → 바로 옆 작물(원천) → 그 너머 빈 칸에 복제. 원천이 항마 칸인 일회성 작물은 수분 주기(60초, 질풍포션 ½)로 계속 다시 채워져요. 성장·수확·부활이 수분 주기를 넘기면 다음 수분까지 기다려요.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>문제 · 참고</h3>
+          <ul>
+            <li><b>문제</b> (빨간 테두리): 물에 약한 작물이 습기 칸, 사막화 칸, 독 내성 없는 작물이 독성 칸, 결빙, 중독, 밤그늘싹인데 습기+독이 없음.</li>
+            <li><b>참고</b> (노란 테두리): 항마 칸이라 자동수확 안 됨, 과밀.</li>
+            <li>요약 칸의 문제·참고에 마우스를 올리거나 누르면 어떤 칸인지 목록이 나와요.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>숙성</h3>
+          <ul>
+            <li>식물(종류+강화도)마다 0강 또는 1강 산물을 골라 숙성해요. 숙성하는 동안 그 식물은 다음 산물을 못 만들어서 나머지 산물이 줄어요.</li>
+            <li>노을목: 어디서나. 생산(효과 받음) + 숙성 10분 고정 → 노을열매, 강화도 그대로.</li>
+            <li>나머지: 석양 절벽에서만. 효과를 모두 무시하고 한 개에 (기본 생산 시간 + 기본 성장 시간) × 계수 → 강화 +1.</li>
+            <li>계수 = 3 − 2 × 지역 효과 계수 ÷ 3 (낯익은 터 10 + 안개 해방 → 1.67, 습격 버프까지 → 1.33).</li>
+          </ul>
+        </section>
+        <section>
+          <h3>회생 · 계승</h3>
+          <ul>
+            <li>식물 1개 하루 수명 횟수 = 하루 수확 횟수 ÷ 최대 수확 횟수. 지속형은 수명이 다하면 회생포션 1개.</li>
+            <li>계승을 고르면 회생 대신 같은 강화도 씨앗 1개로 새로 심어요. 일회성 작물은 늘 씨앗으로 다시 심어요.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>포션 양조</h3>
+          <ul>
+            <li>강화 기댓값 탭과 같은 계산 (알칸백 식). 시간당 만들 개수를 넣으면 단계별 필요 횟수(실패·반환 포함)와 솥 수가 나와요.</li>
+            <li>솥 수 = 시간당 횟수 × 1회 시간 ÷ 1시간. 강화도가 1 낮으면 1회 시간이 절반.</li>
+            <li>목표보다 높게 나온 것(석양 절벽 +2 등)은 만든 개수로 안 쳐요.</li>
+            <li>작물이 모자라면 더 심을 식물 수: 같은 식물이 있으면 그 평균, 없으면 빈 흙 기준(지역·마법·포션 효과만).</li>
+          </ul>
+        </section>
+        <section>
+          <h3>지역 효과</h3>
+          <ul>
+            <li>지역 효과 계수 = 낯익은 터 × 0.1 + 안개 해방 1 + 지역 효과 버프 0.5.</li>
+            <li>안개 습지: 모든 칸 습기 · 독안개 정글: 중독돼도 생산, +10%×계수 · 메아리 동굴: 같은 산물 연속 수확 ⌈5/계수⌉번째마다 2배 · 용암 협곡: 물에 약한 작물도 물로 안 죽음 · 바람의 회랑: 수분 주기 짧아짐 · 금빛 들판: 최대 수확 ×(1+50%×계수) · 어스름 계곡: 이웃 종류마다 +5%×계수 · 수정 갱도: 같은 작물로 줄을 채우면 +20%×계수 · 메마른 샘: 풍요의 손길 ×(1+계수) · 석양 절벽: 숙성 · 별빛 고원: 별꽃 햇살.</li>
+          </ul>
+        </section>
+      </div>
+    </details>
+    <div class="card">
+      <div class="row wrap">
+        <input id="gNick" class="wide" placeholder="닉네임 (게임 프로필에서 텃밭·마법·거주지역을 불러옴)">
+        <button id="gLoad" class="primary">유저 텃밭 불러오기</button>
+        <button id="gReset" title="불러온 텃밭 상태로 되돌리기">기본값으로</button>
+      </div>
+      <div id="gLoadStatus" class="muted small">불러온 텃밭이 기본값이 돼요. (유저 텃밭 불러오기는 서버 연결 후 동작해요) 그 위에서 마음대로 바꿔 보고, 언제든 기본값으로 되돌릴 수 있어요.</div>
+    </div>
+    <div class="g-layout">
+      <div class="g-main">
+        <div class="card">
+          <div id="gModes" class="g-modes"></div>
+          <div id="gPalette" class="g-palette"></div>
+        </div>
+        <div class="card">
+          <div class="g-toolbar">
+            <button id="gUndo" class="mini" title="되돌리기 (Ctrl+Z)">↶</button>
+            <button id="gRedo" class="mini" title="다시 하기 (Ctrl+Y)">↷</button>
+            <span class="g-sep"></span>
+            <button id="gZoomOut" class="mini" title="축소 (Ctrl+휠)">−</button><button id="gFit" class="mini">맞춤</button><button id="gZoomIn" class="mini" title="확대 (Ctrl+휠)">+</button>
+            <button id="gIso" class="mini">입체 보기</button>
+            <span class="g-sep"></span>
+            <label class="check small"><input type="checkbox" id="gLayer_cond"> 토양 효과</label>
+            <label class="check small"><input type="checkbox" id="gLayer_badge"> 강화·배율</label>
+            <label class="check small"><input type="checkbox" id="gLayer_poll"> 수분 경로</label>
+          </div>
+          <div id="gLegend" class="g-legend"></div>
+          <div id="gBoardWrap" class="g-board-wrap"><div id="gSizer" class="g-sizer"><div id="gBoard" class="g-board"></div></div></div>
+        </div>
+        <div class="card"><h2>포션 양조</h2><div id="gBrew"><p class="muted small">불러오는 중…</p></div></div>
+      </div>
+      <aside class="g-side">
+        <div class="card"><div id="gStats" class="g-stats"></div><div id="gIssues" class="g-issues hidden"></div><p class="muted small">빨간 테두리: 이대로 두면 못 자라거나 시드는 식물 · 노란 테두리: 자동수확 안 됨·과밀 같은 참고</p></div>
+        <div class="card"><h2>작물량</h2><div id="gProd"></div></div>
+        <div class="card"><h2>숙성</h2><div id="gRipen"></div></div>
+        <div class="card"><h2>회생 · 계승</h2><div id="gRenew"></div></div>
+        <div class="card"><h2>칸 정보</h2><div id="gDetail"></div></div>
+        <div class="card"><h2>준비물</h2><div id="gNeed"></div></div>
+        <div class="card"><h2>텃밭 환경</h2><div id="gEnv" class="g-env"></div></div>
+        <div class="card"><h2>저장</h2>
+          <div class="row"><input id="gSaveName" class="wide" placeholder="저장할 이름"><button id="gSave" class="mini primary">지금 배치 저장</button></div>
+          <div id="gSlots"></div>
+          <div class="row"><button id="gExport" class="mini">파일로 내보내기</button>
+            <label class="button mini">파일 불러오기<input id="gImport" type="file" accept=".json" class="hidden"></label></div>
+        </div>
+      </aside>
+    </div>
+    <p class="g-credit">계산식·입체 보기: 이끼제리 팬페이지 텃밭 배치 시뮬레이터 · 화면 구성·색: 알칸백 텃밭 배치 · 그림: 게임 리소스</p>
