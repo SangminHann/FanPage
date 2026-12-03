@@ -1,5 +1,5 @@
 /* 텃밭 배치 탭
-   - 색·글꼴: 알칸백(alcanbag.com) 토큰 (밝은/어두운)
+   - 색·글꼴: 따뜻한 베이지 · 어두운 보라 토큰 (밝은/어두운)
    - 판·칸·입체 보기·바닥재·울타리: 이끼제리 팬페이지 플래너 */
 #tab-garden {
   --g-ground: #f5efe4; --g-surface: #fffaf1; --g-raised: #e9e0cf; --g-sunken: #ede5d6;
@@ -46,7 +46,7 @@ main:has(#tab-garden.on) { max-width: 1560px; }
 .g-main, .g-side { min-width: 0; }
 .g-side { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; padding-right: 2px; }
 
-/* 모드 탭 (알칸백식 분절 버튼) */
+/* 모드 탭 (분절 버튼) */
 .g-modes { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--g-sunken);
   border: 1px solid var(--g-line); border-radius: 10px; margin-bottom: 10px; }
 #tab-garden .g-modes button { border: 0; background: transparent; padding: 6px 13px; font-size: 13px; color: var(--g-muted); border-radius: 7px; }

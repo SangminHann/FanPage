@@ -45,7 +45,7 @@ const CODEX = (() => {
   const fmtFormula = (x) => (x ? String(x).replace(/\$\{([^}]+)\}/g, (_, ex) => ex.replace(/\be\b/g, "Lv").replace(/\*/g, "×").trim()).replace(/\|/g, "/") : "—");
   const effText = (f, base, e) => (f && f.includes("${") ? evalEff(f, e) : f ? fmtFormula(f) : base || "");
   const TARGET = { self: "자신", enemy_one: "적 단일", enemy_all: "적 전체", ally_one: "아군", ally_all: "아군 전체" };
-  const ITEM_CATS = ["전체", "작물", "씨앗", "포션", "재료", "장비", "도구", "설치물", "바닥재", "울타리", "가마솥"];
+  const ITEM_CATS = ["전체", "작물", "포션", "소재", "씨앗", "도구", "장비"];   // 게임 아이템 종류 그대로 (전체 포함 7개)
 
   // 제작·양조 시간 (불꽃 숙련 0 기준): 양조 = 재료 기본 시간 중 큰 것, 제작 = 필요 강화도를 시간이 덜 늘게 나눠 넣었을 때
   const brewMs = (code) => C.byKey[code]?.brewMs || 0;
@@ -71,7 +71,7 @@ const CODEX = (() => {
       ["수명", p.oneShot ? "1회성 (수확하면 사라짐)" : p.maxHarvests == null ? "무한" : `${fmt(p.maxHarvests)}회`]];
     if (p.produce) {
       rows.push(["생산", `${link(p.produce.item)}${p.produce.intervalMs > 1 ? ` · ${dur(p.produce.intervalMs)}마다` : ""}${p.produce.max > 1 ? ` · 회당 최대 ${p.produce.max}개` : ""}`]);
-      if (p.produce.ripen) rows.push(["숙성", `${dur(p.produce.ripen.duration_ms)} → ${link(p.produce.ripen.itemCode)}`]);
+      if (p.produce.ripen) rows.push(["숙성", `${p.produce.ripen.duration_ms ? dur(p.produce.ripen.duration_ms) : "익으면"} → ${link(p.produce.ripen.itemCode)}`]);
     }
     if (p.waterKills) rows.push(["주의", "습기에 약함 (물을 주면 시듦)"]);
     if (p.perk) rows.push(["특성", esc(p.perk)]);
@@ -103,6 +103,7 @@ const CODEX = (() => {
     for (const fp of it.fromPlants || []) extra += `<div class="cx-sub-h">나오는 식물</div><div class="cx-rows">${plantRows(fp).map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>`;
     if (it.uses.length) extra += `<div class="cx-uses"><span class="cx-lbl">재료로 쓰는 곳</span>${it.uses.map((u) => `<span class="cx-use">${u.kind} ${link(u.out)}</span>`).join("")}</div>`;
     if (it.sources.length) extra += `<div class="cx-src"><span class="cx-lbl">얻는 곳</span>${it.sources.map(esc).join(" · ")}</div>`;
+    if (it.note) extra += `<div class="cx-src muted">${esc(it.note)}</div>`;
     if (p?.transmute) extra += `<div class="cx-perk">변성 · ${esc(p.transmute)}</div>`;
     if (it.perk) extra += `<div class="cx-perk">${esc(fmtFormula(it.perk))}</div>`;
     if (it.gem) extra += `<div class="cx-perk">세공 효과 · <b>${esc(it.gem.name)}</b> ${esc(fmtFormula(it.gem.desc))}</div>`;

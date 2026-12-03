@@ -2,7 +2,7 @@
 
 // 텃밭 배치
 // - 계산식: 이끼제리 팬페이지 플래너(hellonoa.github.io/alcanthia_fan/planner) 공식을 옮김
-// - 화면: 알칸백 플래너(alcanbag.com/planner)처럼 모드 탭 · 문제 표시 · 시간당/하루 · 준비물 · 되돌리기
+// - 화면: 모드 탭 · 문제 표시 · 시간당/하루 · 준비물 · 되돌리기
 // - 기본값: 게임 /api/friend/profile (닉네임) 으로 불러온 텃밭·마법·거주지역·켜 둔 포션
 const GARDEN = (() => {
   const N = 47, CTR = 23;                    // 작업판 47×47 (20단계 반경 23)
