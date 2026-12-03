@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
   // src/legacy: 기존 sim/gui 에서 옮긴 순수 JS (그대로 유지, 린트 제외)
-  { ignores: ['dist', 'src/legacy'] },
+  { ignores: ['dist', 'src/legacy', 'mock'] },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {

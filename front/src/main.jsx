@@ -6,11 +6,14 @@ import "./styles/garden.css";
 import "./styles/codex.css";
 import "./styles/site.css";
 import App from "./App.jsx";
+import { AuthProvider } from "./auth/AuthContext.jsx";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <AuthProvider>
+        <App />
+      </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
 );

@@ -27,9 +27,8 @@ logs/
 tmp/
 *.tmp
 
-### 개인 메모 ###
-CLAUDE.md
-HELP.md
+### 문서 (.md) — 저장소에 올리지 않음 ###
+*.md
 
 # =====================================================================
 # 비밀 정보 (키·인증서·환경변수) — 절대 올리지 않음
@@ -82,6 +81,8 @@ front/dist/
 front/dist-ssr/
 front/.vite/
 front/coverage/
+### 개발용 가짜 API: 회원 전용 계산(포션 양조·회생)이 들어 있어 공개 저장소에 올리지 않음
+front/mock/
 *.local
 npm-debug.log*
 yarn-debug.log*

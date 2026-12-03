@@ -1,5 +1,4 @@
 // web/front 로 옮긴 텃밭 배치 (gui/garden.js 와 같은 코드)
-import ENH from "./enhance-core.js";
 
 // 텃밭 배치
 // - 계산식: 이끼제리 팬페이지 플래너(hellonoa.github.io/alcanthia_fan/planner) 공식을 옮김
@@ -1031,7 +1030,7 @@ const GARDEN = (() => {
         ${num("wick", "심지 숙련 (강화 성공률+)", 10)}${num("flame", "불꽃 숙련 (연성 시간−)", 10)}
         ${num("luck", "행운 숙련 (양조 2배)", 10)}${num("finish", "마감 숙련 (제작 +1)", 10)}
         <p class="muted small">솥 강화도는 포션 양조 카드에서 포션마다 넣어요</p>
-        <p class="muted small">${esc(brewZoneNote())}</p>
+        <p class="muted small">양조·강화 지역 효과는 포션 양조 카드에서 (로그인)</p>
       </div>
       <div class="g-env-sec"><h4>켜 둔 포션 · 가정</h4>
         ${chk("harvest", "촉진포션 (생산 ×1.5)")}${chk("mossJelly", "이끼젤리 (습기 거리 +1)")}${chk("venom", "맹독포션 (독 거리 +1)")}
@@ -1049,81 +1048,40 @@ const GARDEN = (() => {
       renderEnv(); refresh();
     }));
   }
-  // ------------------------------------------------------------ 포션 양조 (강화 기댓값 탭의 ENH 계산을 그대로 씀)
-  let CD = null;                                         // craft_data.json (ENH.loadCraftData)
+  // ------------------------------------------------------------ 포션 양조 · 회생 (로그인 회원 전용, 계산은 서버)
+  // 프론트는 텃밭 계산 결과(생산량·식물별 정보)만 모아 서버로 보내고, 서버가 돌려준 결과를 그림.
+  //   POST /api/garden/brew   양조 계획 (단계별 솥 수 · 작물 소모 · 모자라면 더 심을 식물)
+  //   POST /api/garden/renew  회생포션 · 씨앗 (하루)
+  // 자세한 요청·응답 모양: web/front/API.md
+  let USER = null;                                       // 로그인한 사람 (App 이 setUser 로 넣음)
+  let CD = null;                                         // craft_data.json: 포션 이름 목록에만 씀
   // 만들 포션 목록. want: 시간당 만들 개수, produceMax: "auto" = 텃밭에서 실제로 나오는 최고 강화도, open: 펼침
   let BREWS = [{ key: "explosion_potion", level: 4, want: 1, produceMax: "auto", open: true }];
-  // 솥 강화도: 포션마다 직접 입력 (b.cauldron 강화솥 / b.craftCauldron 양조솥).
-  // b.perStage 면 단계마다 따로: b.stageC = { "e3": +3→+4 강화솥, "b1": +1 재료 양조솥, ... } (비우면 위 값)
   const brewC = (b, k) => (b && Number.isFinite(b[k]) ? b[k] : k === "cauldron" ? opt.cauldronLv : opt.craftCauldronLv);
-  const brewS = (b) => {
-    const s = { zone: opt.zone || "none", familiar: opt.familiar, fog: opt.fog, buff: opt.raid,
-      wick: opt.wick, flame: opt.flame, luck: opt.luck, finish: opt.finish,
-      cauldron: brewC(b, "cauldron"), craftCauldron: brewC(b, "craftCauldron") };
-    if (b?.perStage) {
-      const st = b.stageC || {};
-      s.cauldronAt = (lv) => (Number.isFinite(st["e" + lv]) ? st["e" + lv] : s.cauldron);
-      s.craftCauldronAt = (lv) => (Number.isFinite(st["b" + lv]) ? st["b" + lv] : s.craftCauldron);
-    }
-    return s;
-  };
-  // 지금 지역의 양조·강화 지역 효과 (포션 기준)
-  function brewZoneNote() {
-    if (typeof ENH === "undefined") return "";
-    const s = brewS(), pow = ENH.zonePower(s);
-    const enh = ENH.zoneFx(s, "potion", "enhance"), brew = ENH.zoneFx(s, "potion", "potion");
-    const parts = [];
-    if (brew.bonusLevel > 0) parts.push(`양조 결과 ${(brew.bonusLevel * 100).toFixed(1)}% 확률로 +1`);
-    if (enh.bonusLevel > 0) parts.push(`강화 성공 시 ${(enh.bonusLevel * 100).toFixed(1)}% 확률로 +1 더`);
-    if (enh.refund > 0) parts.push(`강화 실패 시 ${(enh.refund * 100).toFixed(0)}% 확률로 재료 모두 반환`);
-    if (enh.rateMultiplier !== 1) parts.push(`강화 성공률 ×${enh.rateMultiplier.toFixed(2)}`);
-    if (enh.timeMultiplier !== 1) parts.push(`연성 시간 ×${enh.timeMultiplier.toFixed(2)}`);
-    const name = ZONES[opt.zone] || "지역 없음";
-    return parts.length ? `${name} (지역 효과 ${Math.round(pow * 100)}%): ${parts.join(" · ")}`
-      : `${name}: 포션 양조·강화에 지역 효과 없음`;
-  }
-  // 목표 포션을 꾸준히 만들 때 단계별 솥 수 · 작물 소모
-  //   ENH.craft 가 목표 1개당 단계별 양조 시도 수·강화 시도 수(와 1회 시간)를 줌
-  //   목표: 시간당 N개. 각 단계 솥 수 = N × (목표 1개당 그 단계 시도 수, 실패 포함) × 1회 시간 ÷ 1시간
-  //   → 낮은 강화도는 1회 시간이 절반씩이라 솥이 덜 듦
-  //   목표보다 높게 나온 것(석양 절벽 +2 등)은 만든 개수로 안 침 (mode "exact")
-  function brewProduceMax(b) {
-    if (b.produceMax !== "auto") return clamp(b.produceMax, 0, 5);
-    let mx = 0;
-    for (const map of [R.totals, R.auto]) for (const t of map.values()) if (t.amount > 1e-9) mx = Math.max(mx, t.enh);
-    return mx;
-  }
-  function brewPlan(b) {
-    const item = CD.byKey[b.key];
-    if (!item) return null;
-    const s = brewS(b);
-    const r = ENH.craft(CD, b.key, b.level, s, { mode: "exact", rawMax: 0, produceMax: brewProduceMax(b) });
-    if (!r || !r.raw.length) return null;
-    const jobs = [];
-    for (const st of r.steps) {
-      const n = st.node;
-      if (!n.leaf && st.tries > 0) jobs.push({ kind: n.recipe.kind === "potion" ? "양조" : "제작", item: n.item, level: n.inputLevels[0],
-        label: `${n.item.name} ${n.recipe.kind === "potion" ? "양조" : "제작"} (재료 +${n.inputLevels.join(", +")})`, per: st.tries, ms: n.craftMs, depth: st.depth, order: -1,
-        stage: "b" + Math.max(...n.inputLevels), pot: s.craftCauldronAt ? s.craftCauldronAt(Math.max(...n.inputLevels)) : s.craftCauldron });
-      if (n.enhance) for (const x of n.enhance.stages) {
-        const per = st.count * x.attempts;
-        if (per > 0) jobs.push({ kind: "강화", item: n.item, level: x.level, label: `${n.item.name} +${x.level} → +${x.level + 1} 강화`,
-          per, ms: x.durationMs, depth: st.depth, order: x.level, stage: "e" + x.level, pot: s.cauldronAt ? s.cauldronAt(x.level) : s.cauldron });
+  const lockedHtml = (what) => `<div class="g-locked"><b>로그인하면 볼 수 있어요</b><span class="muted small">${what}</span>
+    <a class="button mini primary" href="/login">로그인</a></div>`;
+
+  // 서버 요청: 입력이 바뀔 때마다 0.35초 기다렸다가 보내고, 앞선 요청은 취소
+  const pending = {};
+  function serverCalc(kind, path, body, onDone) {
+    clearTimeout(pending[kind]?.timer);
+    pending[kind]?.ctrl?.abort();
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body), signal: ctrl.signal, credentials: "same-origin" });
+        if (r.status === 401) { onDone(null, "login"); return; }
+        if (!r.ok) throw new Error(`서버 ${r.status}`);
+        onDone(await r.json(), null);
+      } catch (e) {
+        if (e.name !== "AbortError") onDone(null, e.message || "서버에 연결할 수 없어요");
       }
-    }
-    const tops = jobs.filter((j) => j.item.key === b.key);
-    const top = tops.filter((j) => j.kind === "강화").sort((x, y) => y.level - x.level)[0] || tops[0];
-    if (!top) return null;
-    const perHour = b.want;
-    for (const j of jobs) { j.perHour = j.per * perHour; j.cauldrons = (j.per * perHour * j.ms) / 3600000; j.top = j === top; }
-    jobs.sort((x, y) => y.depth - x.depth || (x.kind === "강화") - (y.kind === "강화") || x.order - y.order);
-    const raw = r.raw.map((x) => ({ ...x, perHour: x.count * perHour }));
-    const over = (r.root.enhance?.overshot || 0) * perHour;     // 목표보다 높게 나와서 버려지는(목표로 안 치는) 개수
-    const pots = jobs.reduce((a, j) => a + Math.ceil(j.cauldrons - 1e-9), 0);
-    return { item, perHour, jobs, raw, r, over, pots };
+    }, 350);
+    pending[kind] = { timer, ctrl };
   }
 
-  // ---- 모자란 작물 → 식물 몇 개 더 심으면 되는지
+  // ---- 텃밭 쪽 정보 (서버로 보냄)
   // 식물 1개가 낸 산물을 "산물+강화도" 별로
   function plantOuts(st) {
     if (st.ripen) return st.ripen.outs.map((o) => [`${o.code}+${o.enh}`, o.amount]);
@@ -1160,7 +1118,8 @@ const GARDEN = (() => {
     const pids = Object.keys(D.plants).filter((pid) => !pid.startsWith("aging_")
       && D.plants[pid].produces.some((x) => x.itemCode === code || x.ripen?.itemCode === code));
     if (!pids.length) return null;
-    // 1) 지금 텃밭의 같은 식물(자동수확되는 것) 평균 → 토양·이웃·숙성까지 실제와 같게
+    const info = (pid, e, per, how, n) => ({ plant: pid, plantName: D.plants[pid]?.name || pid, e, per, how, n,
+      ripenOnly: Boolean(D.plants[pid]?.produces?.[0]?.ripen?.itemCode === code) });
     let best = null;
     for (const pid of pids) {
       const groups = new Map();
@@ -1173,106 +1132,117 @@ const GARDEN = (() => {
       }
       for (const [e, g] of groups) {
         const per = g.amt / g.n;
-        if (per > 1e-9 && (!best || per > best.per)) best = { pid, e, per, how: "avg", n: g.n };
+        if (per > 1e-9 && (!best || per > best.per)) best = info(pid, e, per, "avg", g.n);
       }
     }
     if (best) return best;
-    // 2) 수분 자동화로만 나오는 작물 → 수분 칸 1개당
     let cells = 0, ppid = null;
     for (const st of R.stats.values()) {
       if (!st.pollFed || !st.p.oneShot || st.antiMagic || st.paused || !pids.includes(st.z.p)) continue;
       cells++; ppid = st.z.p;
     }
     const autoAmt = R.auto.get(key)?.amount || 0;
-    if (cells && autoAmt > 0) return { pid: ppid, e: null, per: autoAmt / cells, how: "poll", n: cells };
-    // 3) 텃밭에 없음 → 빈 흙에 하나 심었다고 보고 (강화도는 텃밭에 흔한 강화도, 없으면 +0)
+    if (cells && autoAmt > 0) return info(ppid, null, autoAmt / cells, "poll", cells);
     for (const pid of pids) {
       const es = [...R.stats.values()].filter((st) => !st.virtual && st.z.p === pid).map((st) => st.z.e || 0);
       const e = es.length ? es.sort((a, b) => es.filter((x) => x === b).length - es.filter((x) => x === a).length)[0] : 0;
       const st = hypoStat(pid, e);
       if (!st) continue;
       const per = plantOuts(st).filter(([k]) => k === key).reduce((a, [, v]) => a + v, 0);
-      if (per > 1e-9) return { pid, e, per, how: "hypo" };
+      if (per > 1e-9) return info(pid, e, per, "hypo");
     }
-    return { pid: pids[0], e: null, per: 0, how: "none" };
+    return info(pids[0], null, 0, "none");
   }
-  function shortageText(code, enh, lack) {
-    const sp = supplyFor(code, enh);
-    if (!sp) return `<span class="muted">이 작물을 내는 식물이 없어요</span>`;
-    const name = D.plants[sp.pid]?.name || sp.pid;
-    if (sp.how === "none") {
-      const why = enh > 0 && !opt.inheritance ? "유전 마법이 없으면 +1 이상이 안 나와요"
-        : D.plants[sp.pid]?.produces?.[0]?.ripen ? "노을목 숙성을 켜야 나와요" : "이 조건에선 안 나와요";
-      return `<span class="muted">${esc(name)}: ${why}</span>`;
+  function gardenHave() {
+    const have = {};
+    for (const map of [R.totals, R.auto]) for (const t of map.values()) {
+      const k = `${t.code}+${t.enh}`;
+      have[k] = (have[k] || 0) + t.amount;
     }
-    const n = Math.ceil(lack / sp.per - 1e-9);
-    if (sp.how === "poll") return `<b>수분 칸 ${n}개</b> 더 <span class="muted small">(${esc(name)} · 칸당 ${fmt(sp.per, 1)}/시간, 바람꽃 + 항마 원천 배치)</span>`;
-    const src = sp.how === "avg" ? `지금 심은 ${sp.n}개 평균` : "빈 흙 기준 · 지역·마법·포션 효과";
-    return `<b>${esc(name)} +${sp.e} ${n}개</b> 더 심기 <span class="muted small">(1개당 ${fmt(sp.per, 1)}/시간 · ${src})</span>`;
+    return have;
   }
+  // 작물 산물 전부(+0~+2)에 대해 "1개 더 심으면 시간당 몇 개" 표 → 서버가 모자랄 때 쓸 수 있게
+  function gardenSupply() {
+    const out = {};
+    const codes = new Set();
+    for (const p of Object.values(D.plants)) for (const x of p.produces || []) { codes.add(x.itemCode); if (x.ripen?.itemCode) codes.add(x.ripen.itemCode); }
+    for (const code of codes) for (let e = 0; e <= 2; e++) { const s = supplyFor(code, e); if (s) out[`${code}+${e}`] = s; }
+    return out;
+  }
+  const brewSettings = () => ({ zone: opt.zone || "none", familiar: opt.familiar, fog: opt.fog, buff: opt.raid,
+    wick: opt.wick, flame: opt.flame, luck: opt.luck, finish: opt.finish, inheritance: opt.inheritance });
 
+  // ---- 포션 양조 화면
+  let brewRes = null, brewErr = null;
   function renderBrew() {
     const box = el("gBrew");
-    if (!box || !CD) return;
+    if (!box) return;
+    if (!USER) { box.innerHTML = lockedHtml("포션 양조 계획: 단계별 솥 수, 작물 소모, 모자라면 더 심을 식물"); return; }
+    if (!CD) { box.innerHTML = '<p class="muted">불러오는 중…</p>'; return; }
+    serverCalc("brew", "/api/garden/brew", {
+      settings: brewSettings(),
+      plans: BREWS.map((b) => ({ key: b.key, level: b.level, want: b.want, produceMax: b.produceMax,
+        cauldron: brewC(b, "cauldron"), craftCauldron: brewC(b, "craftCauldron"), perStage: Boolean(b.perStage), stageC: b.stageC || {} })),
+      have: gardenHave(), supply: gardenSupply(),
+    }, (res, err) => { brewRes = res; brewErr = err; drawBrew(); });
+    drawBrew(true);
+  }
+  function drawBrew(loading = false) {
+    const box = el("gBrew");
+    if (!box || !USER || !CD) return;
+    if (brewErr === "login") { USER = null; box.innerHTML = lockedHtml("로그인이 끝났어요. 다시 로그인해 주세요."); return; }
     const potions = CD.items.filter((it) => it.type === "potion" && CD.recipes.some((rc) => rc.output === it.key && rc.kind === "potion" && !rc.inputs.includes(it.key)))
       .sort((a, b) => a.name.localeCompare(b.name));
-    const have = new Map();
-    for (const map of [R.totals, R.auto]) for (const t of map.values()) have.set(`${t.code}+${t.enh}`, (have.get(`${t.code}+${t.enh}`) || 0) + t.amount);
-    const need = new Map();                                  // 모든 포션 합친 작물 소모
-    let potsAll = 0;
+    const res = brewRes;
     const items = BREWS.map((b, i) => {
-      const plan = brewPlan(b);
-      if (plan) {
-        potsAll += plan.pots;
-        for (const x of plan.raw) {
-          const k = `${x.item.key}+${x.level}`, cur = need.get(k) || { item: x.item, level: x.level, perHour: 0 };
-          cur.perHour += x.perHour; need.set(k, cur);
-        }
-      }
+      const plan = res?.plans?.[i];
+      const ok = plan?.ok && plan.key === b.key && plan.level === b.level;
       const pname = CD.byKey[b.key]?.name || b.key;
       const head = `${img(itemIcon(b.key) || cdn(`potions/${b.key}.png`), "g-ic")}<b>${esc(pname)} +${b.level}</b>
-        <span class="muted">시간당 ${fmt(b.want, 2)}개${plan ? ` · 솥 ${plan.pots}개` : " · 계산 불가"}</span>`;
+        <span class="muted">시간당 ${fmt(b.want, 2)}개${ok ? ` · 솥 ${plan.pots}개` : plan && !plan.ok ? " · 계산 불가" : ""}</span>`;
       let body = `<div class="row wrap g-brew-ctl">
         <select data-b="${i}" data-f="key">${potions.map((p) => `<option value="${p.key}" ${p.key === b.key ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>
         <label class="g-inl">목표 강화 <input data-b="${i}" data-f="level" type="number" class="num" min="0" max="20" value="${b.level}"></label>
         <label class="g-inl">시간당 만들 개수 <input data-b="${i}" data-f="want" type="number" class="num" min="0.01" step="any" value="${b.want}"></label>
         <label class="g-inl" title="양조에 넣는 작물은 이 강화도까지 텃밭에서 그대로 나온다고 봄">작물 최대 강화
-          <select data-b="${i}" data-f="produceMax"><option value="auto" ${b.produceMax === "auto" ? "selected" : ""}>자동 (텃밭 기준 +${brewProduceMax(b)})</option>
+          <select data-b="${i}" data-f="produceMax"><option value="auto" ${b.produceMax === "auto" ? "selected" : ""}>자동${ok && plan.autoProduceMax != null ? ` (텃밭 기준 +${plan.autoProduceMax})` : ""}</option>
           ${[0, 1, 2, 3].map((v) => `<option value="${v}" ${b.produceMax === v ? "selected" : ""}>+${v}</option>`).join("")}</select></label></div>
         <div class="row wrap g-brew-ctl">
           <label class="g-inl">양조솥 +<input data-b="${i}" data-f="craftCauldron" type="number" class="num" min="0" max="50" value="${brewC(b, "craftCauldron")}"></label>
           <label class="g-inl">강화솥 +<input data-b="${i}" data-f="cauldron" type="number" class="num" min="0" max="50" value="${brewC(b, "cauldron")}"></label>
           <button type="button" class="mini ${b.perStage ? "on" : ""}" data-b="${i}" data-stagebtn="1">${b.perStage ? "단계별 입력 끄기" : "단계별 입력"}</button>
           ${b.perStage ? `<span class="muted small">아래 표의 "솥 강화"에서 단계마다 바꿔요 (비우면 위 값)</span>` : ""}</div>`;
-      if (!plan) body += `<p class="muted">계산할 수 없어요 (레시피나 재료를 못 찾음)</p>`;
+      if (!plan) body += `<p class="muted">${loading ? "계산 중…" : brewErr ? esc(brewErr) : ""}</p>`;
+      else if (!plan.ok) body += `<p class="muted">${esc(plan.error || "계산할 수 없어요")}</p>`;
       else {
-        const byKind = (k) => plan.jobs.filter((j) => j.kind === k).reduce((a, j) => a + Math.ceil(j.cauldrons - 1e-9), 0);
-        const exactSum = plan.jobs.reduce((a, j) => a + j.cauldrons, 0);
-        body += `<div class="g-brew-sum"><span>하루 <b>${fmt(plan.perHour * 24)}</b>개 (평균)</span>
-          <span>필요한 솥 <b>${plan.pots}</b>개 (양조 ${byKind("양조") + byKind("제작")} · 강화 ${byKind("강화")}) <span class="muted small">· 딱 맞게 돌리면 ${exactSum.toFixed(2)}개분</span></span>
+        body += `<div class="g-brew-sum"><span>하루 <b>${fmt(plan.perDay)}</b>개 (평균)</span>
+          <span>필요한 솥 <b>${plan.pots}</b>개 (양조 ${plan.byKind.brew} · 강화 ${plan.byKind.enhance}) <span class="muted small">· 딱 맞게 돌리면 ${plan.potsExact.toFixed(2)}개분</span></span>
           ${plan.over > 1e-9 ? `<span class="g-neg">목표보다 높게 나온 +${b.level + 1} 이상 ${fmt(plan.over, 2)}개/시간은 만든 개수로 안 침</span>` : ""}</div>
           <table class="g-tbl"><thead><tr><th>단계</th><th class="num">솥 강화</th><th class="num">1회 시간</th><th class="num">시간당 횟수</th><th class="num">필요 솥</th><th class="num">솥 수</th></tr></thead><tbody>
           ${plan.jobs.map((j) => `<tr class="${j.top ? "g-top" : ""}"><td>${esc(j.label)}${j.top ? ' <span class="g-chip">최종</span>' : ""}</td>
             <td class="num">${b.perStage ? `+<input data-b="${i}" data-stage="${j.stage}" type="number" class="num g-stage-in" min="0" max="50" value="${Number.isFinite(b.stageC?.[j.stage]) ? b.stageC[j.stage] : ""}" placeholder="${j.stage[0] === "e" ? brewC(b, "cauldron") : brewC(b, "craftCauldron")}">` : `+${j.pot}`}</td>
-            <td class="num">${fmtMs(j.ms)}</td><td class="num">${fmt(j.perHour, 2)}</td><td class="num">${j.cauldrons.toFixed(2)}</td><td class="num"><b>${Math.ceil(j.cauldrons - 1e-9)}</b></td></tr>`).join("")}
+            <td class="num">${fmtMs(j.ms)}</td><td class="num">${fmt(j.perHour, 2)}</td><td class="num">${j.cauldrons.toFixed(2)}</td><td class="num"><b>${j.count}</b></td></tr>`).join("")}
           </tbody></table>
-          <p class="muted small">이 포션의 작물 소모: ${plan.raw.map((x) => `${esc(x.item.name)} +${x.level} ${fmt(x.perHour, 2)}/시간`).join(" · ")}</p>`;
+          <p class="muted small">이 포션의 작물 소모: ${plan.raw.map((x) => `${esc(x.name)} +${x.enh} ${fmt(x.perHour, 2)}/시간`).join(" · ")}</p>`;
       }
       return `<details class="g-brew-item" data-b="${i}" ${b.open ? "open" : ""}><summary>${head}
         <button type="button" class="mini danger g-brew-del" data-del="${i}" title="이 포션 빼기">✕</button></summary>${body}</details>`;
     });
-    // 전체 작물 소모 · 부족하면 식물 몇 개 더
-    const needRows = [...need.values()].sort((a, b) => b.perHour - a.perHour).map((x) => {
-      const code = x.item.key, made = have.get(`${code}+${x.level}`) || 0, left = made - x.perHour;
-      return `<tr><td>${img(itemIcon(code), "g-ic")}${esc(x.item.name)} +${x.level}</td><td class="num">${fmt(x.perHour, 2)}</td>
-        <td class="num">${made > 0 ? fmt(made, 1) : '<span class="muted">안 나옴</span>'}</td>
-        <td class="num ${left < 0 ? "g-neg" : ""}">${left < 0 ? `부족 ${fmt(-left, 1)}` : fmt(left, 1)}</td>
-        <td>${left < 0 ? shortageText(code, x.level, -left) : ""}</td></tr>`;
-    }).join("");
-    box.innerHTML = `<p class="muted small">${esc(brewZoneNote())} · 심지 ${opt.wick} · 불꽃 ${opt.flame} · 행운 ${opt.luck} (숙련은 텃밭 환경에서 바꿈 · 솥 강화도는 포션마다)</p>
+    const shortage = (s) => {
+      if (!s) return "";
+      if (s.reason) return `<span class="muted">${esc(s.reason)}</span>`;
+      if (s.how === "poll") return `<b>수분 칸 ${s.units}개</b> 더 <span class="muted small">(${esc(s.plantName)} · 칸당 ${fmt(s.per, 1)}/시간, 바람꽃 + 항마 원천 배치)</span>`;
+      const src = s.how === "avg" ? `지금 심은 ${s.n}개 평균` : "빈 흙 기준 · 지역·마법·포션 효과";
+      return `<b>${esc(s.plantName)} +${s.e} ${s.units}개</b> 더 심기 <span class="muted small">(1개당 ${fmt(s.per, 1)}/시간 · ${src})</span>`;
+    };
+    const needRows = (res?.total?.need || []).map((x) => `<tr><td>${img(itemIcon(x.code), "g-ic")}${esc(x.name)} +${x.enh}</td><td class="num">${fmt(x.need, 2)}</td>
+        <td class="num">${x.have > 0 ? fmt(x.have, 1) : '<span class="muted">안 나옴</span>'}</td>
+        <td class="num ${x.left < 0 ? "g-neg" : ""}">${x.left < 0 ? `부족 ${fmt(-x.left, 1)}` : fmt(x.left, 1)}</td>
+        <td>${x.left < 0 ? shortage(x.shortage) : ""}</td></tr>`).join("");
+    box.innerHTML = `<p class="muted small">${esc(res?.zoneNote || "")}${res ? " · " : ""}심지 ${opt.wick} · 불꽃 ${opt.flame} · 행운 ${opt.luck} (숙련은 텃밭 환경에서 바꿈 · 솥 강화도는 포션마다)</p>
       ${items.join("")}
       <button type="button" class="mini" id="gBrewAdd">+ 포션 추가</button>
-      ${BREWS.length ? `<h4 class="g-sub-h">전체 (포션 ${BREWS.length}종 · 솥 ${potsAll}개) · 작물 소모 (시간당)</h4>
+      ${BREWS.length && res?.total ? `<h4 class="g-sub-h">전체 (포션 ${BREWS.length}종 · 솥 ${res.total.pots}개) · 작물 소모 (시간당)</h4>
       <table class="g-tbl"><thead><tr><th>재료</th><th class="num">소모</th><th class="num">텃밭 생산</th><th class="num">남음</th><th>부족하면</th></tr></thead><tbody>${needRows}</tbody></table>
       <p class="muted small">더 심을 식물 수: 지금 텃밭에 같은 식물이 있으면 그 평균(토양 효과·이웃·과밀·숙성까지 실제와 같게), 없으면 빈 흙에 심었다고 보고 지역·마법·켜 둔 포션 효과만 적용. 새로 심는 식물끼리 붙으면 과밀로 더 필요할 수 있어요.</p>` : ""}`;
     const save = () => store("garden_brews", BREWS);
@@ -1308,47 +1278,45 @@ const GARDEN = (() => {
     });
   }
 
-  // ------------------------------------------------------------ 회생 · 계승
-  // 식물 1개가 하루에 몇 번 수명을 다하는지 = 하루 수확 횟수 ÷ 최대 수확 횟수
-  //   하루 수확 횟수: 평소엔 생산 이벤트 수(가동률 반영), 숙성하면 숙성 포함 평균 시간으로 나온 개수 (풍요의 손길 추가분은 수명과 무관)
-  //   지속형: 수명이 다하면 회생포션 1개 (계승을 고르면 회생 대신 같은 강화도 씨앗 1개로 새로 심음)
-  //   일회성(약초 등): 수확하면 사라지므로 씨앗 1개로 다시 심음. 바람꽃 수분으로 채워지는 칸은 씨앗 필요 없음
-  //   항마 칸(자동수확 안 됨)·문제 칸·수명 무한(이슬뿌리·햇살꽃)은 셈에서 뺌
-  function renewRows() {
+  // ---- 회생 · 계승 화면
+  // 서버로 보내는 것: 식물(종류+강화도)마다 식물 1개씩의 [최대 수확 횟수, 시간당 수확 횟수]
+  //   (항마 칸·문제 칸·바람꽃 수분 칸·수명 무한 식물은 뺌)
+  function renewGroups() {
     const groups = new Map();
     for (const st of R.stats.values()) {
       if (st.virtual || st.pollFed || st.antiMagic || st.paused || !st.prod) continue;
       if (!(st.harvests > 0 && st.harvests < 1e9)) continue;
       const rate = st.ripen ? st.ripen.itemsPerHour : st.events;
       if (!(rate > 0)) continue;
-      const key = ripenKey(st.z), g = groups.get(key) || { pid: st.z.p, e: st.z.e || 0, n: 0, perDay: 0, life: 0, oneShot: st.p.oneShot };
-      g.n++;
-      g.perDay += (rate * 24) / st.harvests;
-      g.life += (st.harvests / rate) * 3600000;
+      const key = ripenKey(st.z);
+      const seed = D.plants[st.z.p].seed;
+      const g = groups.get(key) || { key, plant: st.z.p, plantName: D.plants[st.z.p].name, e: st.z.e || 0, oneShot: st.p.oneShot,
+        seed: seed || null, seedName: seed ? itemName(seed) : null, plants: [] };
+      g.plants.push([st.harvests, rate]);
       groups.set(key, g);
     }
-    return [...groups.entries()].map(([key, g]) => ({ key, ...g, life: g.life / g.n,
-      replant: g.oneShot || opt.renew[key] === "replant" }))
-      .sort((a, b) => b.perDay - a.perDay);
+    return [...groups.values()];
   }
+  let renewRes = null, renewErr = null;
   function renderRenew() {
     const box = el("gRenew");
     if (!box) return;
-    const rows = renewRows();
-    let potions = 0;
-    const seeds = new Map();
-    for (const r of rows) {
-      if (!r.replant) { potions += r.perDay; continue; }
-      const seed = D.plants[r.pid].seed, k = `${seed || r.pid}+${r.e}`;
-      const cur = seeds.get(k) || { seed, pid: r.pid, e: r.e, n: 0 };
-      cur.n += r.perDay; seeds.set(k, cur);
-    }
-    const seedTxt = [...seeds.values()].sort((a, b) => b.n - a.n)
-      .map((x) => `${img(x.seed ? itemIcon(x.seed) : plantIcon(x.pid), "g-ic")}${esc(x.seed ? itemName(x.seed) : D.plants[x.pid].name)} +${x.e} <b>${fmt(x.n, 1)}</b>`).join(" · ");
-    box.innerHTML = `<div class="g-brew-sum"><span>${img(cdn("potions/rejuvenation_potion.png"), "g-ic")}회생포션 하루 <b>${fmt(potions, 1)}</b>개</span>
-        <span>씨앗 하루 <b>${fmt([...seeds.values()].reduce((a, x) => a + x.n, 0), 1)}</b>개</span></div>
+    if (!USER) { box.innerHTML = lockedHtml("하루에 쓰는 회생포션 · 씨앗 개수, 식물별 계승 선택"); return; }
+    serverCalc("renew", "/api/garden/renew", { groups: renewGroups(), choice: opt.renew },
+      (res, err) => { renewRes = res; renewErr = err; drawRenew(); });
+    drawRenew(true);
+  }
+  function drawRenew(loading = false) {
+    const box = el("gRenew");
+    if (!box || !USER) return;
+    if (renewErr === "login") { USER = null; box.innerHTML = lockedHtml("로그인이 끝났어요. 다시 로그인해 주세요."); return; }
+    const res = renewRes;
+    if (!res) { box.innerHTML = `<p class="muted small">${loading ? "계산 중…" : esc(renewErr || "")}</p>`; return; }
+    const seedTxt = (res.seeds || []).map((x) => `${img(x.seed ? itemIcon(x.seed) : plantIcon(x.plant), "g-ic")}${esc(x.name)} +${x.e} <b>${fmt(x.perDay, 1)}</b>`).join(" · ");
+    box.innerHTML = `<div class="g-brew-sum"><span>${img(cdn("potions/rejuvenation_potion.png"), "g-ic")}회생포션 하루 <b>${fmt(res.potionsPerDay, 1)}</b>개</span>
+        <span>씨앗 하루 <b>${fmt(res.seedsPerDay, 1)}</b>개</span></div>
       ${seedTxt ? `<p class="small">${seedTxt}</p>` : ""}
-      ${rows.length ? rows.map((r) => `<div class="g-ripen-row"><span>${img(plantIcon(r.pid), "g-ic")}${esc(D.plants[r.pid].name)} +${r.e} <span class="muted small">×${r.n} · 수명 ${fmtMs(r.life)} · 하루 ${fmt(r.perDay, 1)}번</span></span>
+      ${res.rows.length ? res.rows.map((r) => `<div class="g-ripen-row"><span>${img(plantIcon(r.plant), "g-ic")}${esc(r.plantName)} +${r.e} <span class="muted small">×${r.n} · 수명 ${fmtMs(r.lifeMs)} · 하루 ${fmt(r.perDay, 1)}번</span></span>
           ${r.oneShot ? `<span class="muted small">일회성 → 다시 심기</span>`
             : `<select data-renew="${esc(r.key)}"><option value="">회생</option><option value="replant" ${r.replant ? "selected" : ""}>계승 (새로 심기)</option></select>`}</div>`).join("")
         : `<p class="muted small">수명이 있는 자동수확 식물이 없어요</p>`}
@@ -1360,6 +1328,12 @@ const GARDEN = (() => {
       opt = normOpt({ ...opt, renew: r });
       refresh();
     }));
+  }
+  // 로그인 상태가 바뀌면 App 이 부름
+  function setUser(u) {
+    const changed = Boolean(u) !== Boolean(USER);
+    USER = u || null;
+    if (changed && R) { brewRes = renewRes = null; renderRenew(); renderBrew(); }
   }
 
   // 숙성: 지금 배치에 있는 식물(종류+강화도)마다 숙성할 산물 강화도 고르기
@@ -1559,7 +1533,12 @@ const GARDEN = (() => {
     try { D = await (await fetch(`${import.meta.env.BASE_URL}data/garden_data.json`)).json(); } catch (e) {
       el("gBoard").textContent = "garden_data.json 을 못 읽었어요"; return;
     }
-    try { CD = ENH.loadCraftData(await (await fetch(`${import.meta.env.BASE_URL}data/craft_data.json`)).json()); } catch (e) { CD = null; }
+    try {                                                   // 포션 이름 목록용 (계산은 서버)
+      const cd = await (await fetch(`${import.meta.env.BASE_URL}data/craft_data.json`)).json();
+      const items = cd.items.map(([key, name, type]) => ({ key, name, type }));
+      CD = { items, byKey: Object.fromEntries(items.map((x) => [x.key, x])),
+        recipes: cd.recipes.map(([kind, a, b, output]) => ({ kind, inputs: [a, b], output })) };
+    } catch (e) { CD = null; }
     {
       const list = restore("garden_brews"), one = restore("garden_brew");          // 예전 한 개짜리 저장도 옮김
       if (Array.isArray(list)) BREWS = list;
@@ -1658,7 +1637,7 @@ const GARDEN = (() => {
     try { grid = unpack(list); opt = normOpt({ ...defaultOpt(), ...o }); return compute(); }
     finally { grid = keepG; opt = keepO; }
   }
-  return { init, _compute: () => compute(), _calc, _state: () => ({ grid, opt, R }) };
+  return { init, setUser, _compute: () => compute(), _calc, _state: () => ({ grid, opt, R }) };
 })();
 
 export default GARDEN;
